@@ -299,6 +299,32 @@ public sealed class CoreTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ValidOffArrowHandleUpdatesTextWithoutAUniqueDeviceId(bool duplicateDeviceId)
+    {
+        const string handle = "100000049";
+        const string oldText = "М1\\P7,50 кВт";
+        var deviceId = duplicateDeviceId ? "12345678-0123-4567-89ab-0123456789ab" : "";
+        var saved = new LeaderData { Target = handle, TargetId = deviceId, Rule = "MOTOR", Text = LeaderData.TextStamp(oldText) };
+        var resolved = TargetBinding.Resolve(handle, _ => false, () => null,
+            () => duplicateDeviceId ? new[] { handle, "100000050" } : Array.Empty<string>(), out var offTarget);
+
+        var rule = Rules().Find(saved.Rule)!;
+        var evaluator = new LabelEvaluator(Schema(), new[] { rule }, Ru);
+        var label = evaluator.Evaluate(Target("MOTOR", ("Device_Number", "М1"), ("Power", 11.0)), rule);
+        var plan = new LeaderUpdatePlan(saved, oldText, resolved, deviceId, label);
+
+        Assert.Equal("М1\\P11,00 кВт", plan.Text);
+        Assert.True(offTarget);
+        Assert.True(plan.Changed);
+        Assert.False(plan.Rebound);
+        Assert.Equal(LeaderState.Bound, plan.Data.State);
+        Assert.Equal(handle, plan.Data.Target);
+        Assert.False(new LeaderUpdatePlan(plan.Data, plan.Text, resolved, deviceId, label).Changed);
+    }
+
+    [Theory]
     [InlineData("0")]
     [InlineData("100000042")]
     public void MissingTargetHandleUsesMatchingArrowTargetAndUpdatesText(string oldHandle)

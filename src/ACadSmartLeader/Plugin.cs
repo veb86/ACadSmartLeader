@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using AcadPaletteSetXData.Core;
+using ACadSmartLeader.Core;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.Runtime;
 using AcApplication = Autodesk.AutoCAD.ApplicationServices.Core.Application;
@@ -12,7 +14,14 @@ namespace ACadSmartLeader;
 public sealed class Plugin : IExtensionApplication
 {
     private static readonly Dictionary<Document, DocumentState> documents = new Dictionary<Document, DocumentState>();
-    internal static UserSettings Settings { get; } = UserSettings.Load();
+    private static readonly string ProfilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "ACadSmartLeader", UserSettings.FileName);
+    private static readonly UserSettings InstallationSettings = UserSettings.Load(Path.Combine(
+        Path.GetDirectoryName(typeof(Plugin).Assembly.Location)!, UserSettings.FileName));
+    internal static UserSettings ProfileSettings { get; private set; } = UserSettings.Load(ProfilePath);
+    internal static UserSettings Settings { get; private set; } = InstallationSettings.WithFallback(ProfileSettings);
+    private static readonly bool LegacyTrace = Environment.GetEnvironmentVariable("SMARTLEADER_TRACE") == "1";
+    internal static bool TraceEnabled => Settings.Trace ?? LegacyTrace;
     private readonly StartupReadiness readiness = new StartupReadiness();
     public void Initialize()
     {
@@ -29,7 +38,14 @@ public sealed class Plugin : IExtensionApplication
         if (!documents.TryGetValue(document, out var state)) documents.Add(document, state = new DocumentState(document));
         return state;
     }
-    internal static void ClearPending() { foreach (var state in documents.Values) state.Schedule.Clear(); }
+    internal static void SaveProfileSettings(RegenMode mode, double? tolerance)
+    {
+        var settings = new UserSettings { UpdateOnRegen = mode, Tolerance = tolerance, Trace = ProfileSettings.Trace };
+        settings.Save(ProfilePath);
+        ProfileSettings = settings;
+        Settings = InstallationSettings.WithFallback(settings);
+        foreach (var state in documents.Values) state.Schedule.Clear();
+    }
     private void Opening(object sender, DocumentCollectionEventArgs e) => readiness.DocumentCreateStarted();
     private void OpenCancelled(object sender, DocumentCollectionEventArgs e) => readiness.DocumentCreateFinished();
     private void Created(object sender, DocumentCollectionEventArgs e) { readiness.DocumentCreateFinished(); For(e.Document); }

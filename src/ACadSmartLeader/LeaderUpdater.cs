@@ -36,7 +36,7 @@ internal static class LeaderUpdater
     {
         var db = document.Database; var ed = document.Editor;
         var state = Plugin.For(document);
-        var trace = DocumentState.TraceEnabled ? (Action<string>)state.Trace : null;
+        var trace = Plugin.TraceEnabled ? (Action<string>)state.Trace : null;
         var verification = trace == null ? null : new List<(ObjectId Id, string Handle, string Expected)>();
         var total = 0; var changed = 0; var unchanged = 0; var rebound = 0; var detached = 0; var errors = 0; var skipped = 0; var manual = 0;
         void Warn(string text) => ed.WriteMessage("\n" + text);
@@ -74,7 +74,6 @@ internal static class LeaderUpdater
                 Action<string>? targetTrace = trace == null ? null : message => Step(2, handle, message);
                 var target = resolver.Resolve(data, arrow, leader.OwnerId, TargetGeometry.Tolerance(leader.TextHeight, Plugin.Settings.Tolerance),
                     rules, out var offTarget, targetTrace);
-                if (offTarget) Warn(handle + ": цель найдена по DEVICE_ID; стрелка не на объекте.");
                 if (target == null)
                 {
                     if (trace != null)
@@ -85,6 +84,7 @@ internal static class LeaderUpdater
                     work.Add((leader, data, null, null, null));
                     continue;
                 }
+                if (offTarget) Warn(handle + ": стрелка вне допуска цели " + target.Handle + ".");
                 try
                 {
                     var source = resolver.Values(target);

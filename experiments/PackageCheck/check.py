@@ -47,6 +47,8 @@ def check_manifest(manifest, version):
 
 
 def check_package(path, version):
+    settings_template = Path(__file__).resolve().parents[2] / "examples" / "settings.json"
+    expected_settings = json.loads(settings_template.read_bytes())
     with zipfile.ZipFile(path) as package:
         names = set(package.namelist())
         assert len(names) == len(package.namelist()), "Duplicate archive entries"
@@ -66,9 +68,11 @@ def check_package(path, version):
             expected_files.add(name)
             assert package.read(name).startswith(b"MZ"), name
             folder = str(PurePosixPath(name).parent) + "/"
-            for data in ("label-rules.json", "demo-schema.json"):
+            for data in ("label-rules.json", "demo-schema.json", "settings.json"):
                 expected_files.add(folder + data)
-                json.loads(package.read(folder + data))
+                content = json.loads(package.read(folder + data))
+                if data == "settings.json":
+                    assert content == expected_settings, folder + data
         assert {n for n in names if not n.endswith("/")} == expected_files, "Unexpected or missing payload files"
 
 

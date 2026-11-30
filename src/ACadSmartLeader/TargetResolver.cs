@@ -95,6 +95,8 @@ internal sealed class TargetResolver
 
         var found = TargetBinding.Resolve(saved, OnSaved, SearchArrow, SearchDevice, out arrowOffTarget,
             !allowRule && hasRuleFilter ? SearchRule : null);
+        if (arrowOffTarget && saved != null)
+            trace?.Invoke("Сохранён TARGET " + saved.Handle + ": совпадений под стрелкой нет.");
         if (found != null || savedWithoutData == null || !OnSaved(savedWithoutData)) return found;
 
         // When the original still lies under the arrow, preserve the rule's empty-text behavior.

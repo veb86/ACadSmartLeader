@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" ProductType="Application" Name="ACadSmartLeader" AppVersion="0.1.6" ProductCode="{AC08020C-70DE-4AD3-850C-198904873943}" UpgradeCode="{B135F3B5-693A-4FC9-9414-443ED38DC223}" Description="Умные выноски BobrovXDATA" Author="veb86">
+<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" ProductType="Application" Name="ACadSmartLeader" AppVersion="0.1.7" ProductCode="{EC31B120-D9B9-43FE-A50B-9F6FBC9CF2B6}" UpgradeCode="{B135F3B5-693A-4FC9-9414-443ED38DC223}" Description="Умные выноски BobrovXDATA" Author="veb86">
   <CompanyDetails Name="veb86" Url="https://github.com/veb86/ACadSmartLeader" />
   <Components>
     <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R23.1" SeriesMax="R23.1" />

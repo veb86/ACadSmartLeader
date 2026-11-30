@@ -12,7 +12,8 @@ if ($manifest.ApplicationPackage.AppVersion -ne $version) { throw 'PackageConten
 # Validate every input before replacing any previous output. A fresh staging
 # directory prevents stale DLLs from an earlier build leaking into the release.
 $targets = @(@('net47','AutoCAD2020'), @('net48','AutoCAD2021-2024'), @('net8.0-windows','AutoCAD2025'))
-$inputs = @('installer/INSTALL.md', 'THIRD-PARTY-NOTICES.txt', 'examples/label-rules.json', 'examples/demo-schema.json')
+$settingsFiles = @('examples/label-rules.json', 'examples/demo-schema.json', 'examples/settings.json')
+$inputs = @('installer/INSTALL.md', 'THIRD-PARTY-NOTICES.txt') + $settingsFiles
 $inputs += $targets | ForEach-Object { 'src/ACadSmartLeader/bin/Release/' + $_[0] + '/ACadSmartLeader.dll' }
 foreach ($inputFile in $inputs) {
     if (-not (Test-Path -LiteralPath (Join-Path $root $inputFile) -PathType Leaf)) { throw "Missing release input: $inputFile" }
@@ -31,7 +32,7 @@ try {
         $destination = Join-Path $bundle ('Contents/' + $target[1])
         New-Item -ItemType Directory -Force $destination | Out-Null
         Copy-Item -LiteralPath (Join-Path $root ('src/ACadSmartLeader/bin/Release/' + $target[0] + '/ACadSmartLeader.dll')) -Destination $destination
-        Copy-Item -LiteralPath (Join-Path $root 'examples/label-rules.json'), (Join-Path $root 'examples/demo-schema.json') -Destination $destination
+        Copy-Item -LiteralPath ($settingsFiles | ForEach-Object { Join-Path $root $_ }) -Destination $destination
     }
     Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $archive -Force
     $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()

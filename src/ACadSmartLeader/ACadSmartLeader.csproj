@@ -20,6 +20,7 @@
     <PackageReference Include="NCalc" Version="[7.4.0]" PrivateAssets="all" />
     <None Include="../../examples/demo-schema.json" Link="demo-schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../examples/label-rules.json" Link="label-rules.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../examples/settings.json" Link="settings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="EmbedRuntimeAssemblies" AfterTargets="ResolveAssemblyReferences">
     <ItemGroup>

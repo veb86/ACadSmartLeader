@@ -18,6 +18,13 @@ public static class TargetBinding
         if (saved != null && arrowIsOn(saved)) return saved;
         var nearby = underArrow();
         if (nearby != null) return nearby;
+        // The caller has checked the saved handle and DEVICE_ID. A missed geometry check
+        // does not invalidate that link when there is no replacement at the arrow.
+        if (saved != null)
+        {
+            arrowOffTarget = true;
+            return saved;
+        }
         // COPY can duplicate DEVICE_ID. A non-unique id cannot identify the intended target.
         var matches = byDeviceId().Take(2).ToArray();
         if (matches.Length == 0) return byRule?.Invoke();

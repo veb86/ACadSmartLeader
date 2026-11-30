@@ -129,10 +129,10 @@ public sealed class Commands
 
     [CommandMethod("SL_SETTINGS", CommandFlags.Modal)]
     public void Settings() => Execute(_ => {
-        var settings = Plugin.Settings;
-        var window = new SettingsWindow(settings.UpdateOnRegen, settings.Tolerance, Dark);
+        var settings = Plugin.ProfileSettings;
+        var window = new SettingsWindow(settings.UpdateOnRegen ?? RegenMode.RegenAll, settings.Tolerance, Dark);
         if (AcApplication.ShowModalWindow(window) == true)
-        { settings.UpdateOnRegen = window.Mode; settings.Tolerance = window.Tolerance; settings.Save(); Plugin.ClearPending(); }
+            Plugin.SaveProfileSettings(window.Mode, window.Tolerance);
     });
 
     [CommandMethod("SL_RULES", CommandFlags.Modal)]
