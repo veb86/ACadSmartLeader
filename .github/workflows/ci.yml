@@ -1,7 +1,7 @@
 name: Build and test
 on:
   push:
-    branches: ['main', 'issue-5-ee54ffcc0e3e']
+    branches: ['main', 'issue-*']
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -52,10 +52,12 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
       - run: python -m unittest discover -s experiments/PackageCheck -p 'test_*.py'
       - run: dotnet build src/ACadSmartLeader -c Release -m:1
+      - run: dotnet run --project experiments/NanoCheck -c Release -- src/ACadSmartLeader/bin/Release/net6.0-windows/ACadSmartLeader.dll "$HOME/.nuget/packages"
       - run: dotnet build experiments/AssemblySmoke -c Release -m:1
       - run: experiments/AssemblySmoke/bin/Release/net48/AssemblySmoke.exe src/ACadSmartLeader/bin/Release/net47/ACadSmartLeader.dll examples/demo-schema.json examples/label-rules.json 23.1
       - run: experiments/AssemblySmoke/bin/Release/net48/AssemblySmoke.exe src/ACadSmartLeader/bin/Release/net48/ACadSmartLeader.dll examples/demo-schema.json examples/label-rules.json 24.0
       - run: dotnet experiments/AssemblySmoke/bin/Release/net8.0/AssemblySmoke.dll src/ACadSmartLeader/bin/Release/net8.0-windows/ACadSmartLeader.dll examples/demo-schema.json examples/label-rules.json 25.0
+      - run: dotnet experiments/AssemblySmoke/bin/Release/net8.0/AssemblySmoke.dll src/ACadSmartLeader/bin/Release/net6.0-windows/ACadSmartLeader.dll examples/demo-schema.json examples/label-rules.json nanoCAD
       - run: dotnet run --project experiments/WpfRender -c Release -- artifacts/screenshots
       - shell: pwsh
         run: ./build/package.ps1
@@ -72,9 +74,15 @@ jobs:
           ./build/package.ps1
           python experiments/PackageCheck/check.py "artifacts/ACadSmartLeader-manual-install-v$env:VERSION.zip"
           if ($LASTEXITCODE -ne 0) { throw 'Repeated packaging failed validation' }
-          $line = (Get-Content artifacts/release-manifest.txt -Raw).Trim()
-          $expected = (Get-FileHash "artifacts/ACadSmartLeader-manual-install-v$env:VERSION.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($line -cne "$expected  ACadSmartLeader-manual-install-v$env:VERSION.zip") { throw 'SHA256 manifest mismatch' }
+          python experiments/PackageCheck/nanocad.py "artifacts/ACadSmartLeader-nanoCAD24-26-v$env:VERSION.zip"
+          if ($LASTEXITCODE -ne 0) { throw "nanoCAD package failed validation" }
+          $lines = Get-Content artifacts/release-manifest.txt
+          if ($lines.Count -ne 2) { throw "Expected two checksums" }
+          foreach ($kind in @("manual-install", "nanoCAD24-26")) {
+            $name = "ACadSmartLeader-$kind-v$env:VERSION.zip"
+            $expected = (Get-FileHash "artifacts/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($lines -cnotcontains "$expected  $name") { throw "SHA256 mismatch for $name" }
+          }
           Write-Host 'RELEASE_CHECKSUM_OK'
       - uses: actions/upload-artifact@v4
         with:
@@ -82,6 +90,7 @@ jobs:
           if-no-files-found: error
           path: |
             artifacts/ACadSmartLeader-manual-install-v${{ steps.version.outputs.version }}.zip
+            artifacts/ACadSmartLeader-nanoCAD24-26-v${{ steps.version.outputs.version }}.zip
             artifacts/release-manifest.txt
             artifacts/screenshots/
   release:
@@ -127,5 +136,5 @@ jobs:
       - name: Create GitHub release with manual installation package
         if: steps.existing.outputs.publish == 'true'
         run: |
-          gh release create "$TAG" "dist/ACadSmartLeader-manual-install-v$VERSION.zip" dist/release-manifest.txt \
+          gh release create "$TAG" "dist/ACadSmartLeader-manual-install-v$VERSION.zip" "dist/ACadSmartLeader-nanoCAD24-26-v$VERSION.zip" dist/release-manifest.txt \
             --target "$GITHUB_SHA" --title "ACadSmartLeader $VERSION" --notes-file build/release-notes.md

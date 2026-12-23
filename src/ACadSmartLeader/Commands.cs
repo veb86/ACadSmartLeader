@@ -20,7 +20,12 @@ namespace ACadSmartLeader;
 
 public sealed class Commands
 {
+#if NANOCAD
+    // HostMgd owns the modal WPF windows. COLORTHEME is an AutoCAD preference.
+    internal static bool Dark => false;
+#else
     internal static bool Dark => Convert.ToInt32(AcApplication.GetSystemVariable("COLORTHEME"), CultureInfo.InvariantCulture) == 0;
+#endif
     private static Document Doc => AcApplication.DocumentManager.MdiActiveDocument;
     internal static void Execute(Action<Document> action)
     {

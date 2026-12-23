@@ -1,10 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net47;net48;net8.0-windows</TargetFrameworks>
+    <TargetFrameworks>net47;net48;net6.0-windows;net8.0-windows</TargetFrameworks>
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>ACadSmartLeader</AssemblyName>
+    <CheckEolTargetFramework Condition="'$(TargetFramework)' == 'net6.0-windows'">false</CheckEolTargetFramework>
+    <DefineConstants Condition="'$(TargetFramework)' == 'net6.0-windows'">$(DefineConstants);NANOCAD</DefineConstants>
     <IsPackable>false</IsPackable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
@@ -17,6 +19,7 @@
     <PackageReference Include="AutoCAD.NET" Version="[24.0.0]" Condition="'$(TargetFramework)' == 'net48'" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="AutoCAD.NET" Version="[25.0.1]" Condition="'$(TargetFramework)' == 'net8.0-windows'" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" Condition="'$(TargetFramework)' == 'net47' Or '$(TargetFramework)' == 'net48'" PrivateAssets="all" />
+    <PackageReference Include="ModPlus.nanoCAD.API.24" Version="[2.0.0]" Condition="'$(TargetFramework)' == 'net6.0-windows'" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="NCalc" Version="[7.4.0]" PrivateAssets="all" />
     <None Include="../../examples/demo-schema.json" Link="demo-schema.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../examples/label-rules.json" Link="label-rules.json" CopyToOutputDirectory="PreserveNewest" />
@@ -25,8 +28,18 @@
   <Target Name="EmbedRuntimeAssemblies" AfterTargets="ResolveAssemblyReferences">
     <ItemGroup>
       <_RuntimeAssemblyToEmbed Include="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.dll'" />
+      <!-- Keep the portable dependency when NuGet also supplies a RID-specific copy. -->
+      <_RuntimeAssemblyToEmbed Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'$(TargetFramework)' == 'net6.0-windows'" />
       <EmbeddedResource Include="@(_RuntimeAssemblyToEmbed)" LogicalName="Embedded.%(Filename)%(Extension)" WithCulture="false" Type="Non-Resx" />
       <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" />
     </ItemGroup>
+  </Target>
+  <Target Name="NanoCadSources" BeforeTargets="CoreCompile" Condition="'$(TargetFramework)' == 'net6.0-windows'">
+    <ItemGroup>
+      <CadSource Include="*.cs;../../external/acadPaletteSetXDATA/src/AcadPaletteSetXData.AutoCAD/AutoCadDataReader.cs;../../external/acadPaletteSetXDATA/src/AcadPaletteSetXData.AutoCAD/AutoCadSchemaNod.cs" />
+      <Compile Remove="@(CadSource)" />
+      <Compile Include="@(CadSource->'$(IntermediateOutputPath)nano/%(Filename).cs')" />
+    </ItemGroup>
+    <Exec Command="python ../../build/nanocad.py &quot;$(IntermediateOutputPath)nano&quot; @(CadSource->'&quot;%(Identity)&quot;', ' ')" />
   </Target>
 </Project>

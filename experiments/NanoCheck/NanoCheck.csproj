@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageDownload Include="ModPlus.nanoCAD.API.24;ModPlus.nanoCAD.API.25;ModPlus.nanoCAD.API.26" Version="[2.0.0]" />
+  </ItemGroup>
+</Project>

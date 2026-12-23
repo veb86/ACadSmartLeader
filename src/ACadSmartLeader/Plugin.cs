@@ -28,8 +28,10 @@ public sealed class Plugin : IExtensionApplication
         EmbeddedAssemblies.Register();
         foreach (Document document in AcApplication.DocumentManager) For(document);
         AcApplication.DocumentManager.DocumentCreated += Created;
+#if !NANOCAD
         AcApplication.DocumentManager.DocumentCreateStarted += Opening;
         AcApplication.DocumentManager.DocumentCreationCanceled += OpenCancelled;
+#endif
         AcApplication.DocumentManager.DocumentToBeDestroyed += Destroyed;
         AcApplication.Idle += Idle;
     }
@@ -56,7 +58,12 @@ public sealed class Plugin : IExtensionApplication
     private void Idle(object? sender, EventArgs e)
     {
         var document = AcApplication.DocumentManager.MdiActiveDocument;
+#if NANOCAD
+        // 24–25 stub Editor.IsQuiescent and DocumentCreationCanceled. Avoid an unpaired opening flag.
+        if (document == null || !AcApplication.IsQuiescent || !string.IsNullOrEmpty(document.CommandInProgress)) return;
+#else
         if (document == null || !readiness.IsReady(true, AcApplication.IsQuiescent, document.Editor.IsQuiescent, document.CommandInProgress)) return;
+#endif
         var state = For(document);
         if (state.Schedule.Dispatch(true))
         {
@@ -68,8 +75,10 @@ public sealed class Plugin : IExtensionApplication
     {
         AcApplication.Idle -= Idle;
         AcApplication.DocumentManager.DocumentCreated -= Created;
+#if !NANOCAD
         AcApplication.DocumentManager.DocumentCreateStarted -= Opening;
         AcApplication.DocumentManager.DocumentCreationCanceled -= OpenCancelled;
+#endif
         AcApplication.DocumentManager.DocumentToBeDestroyed -= Destroyed;
         foreach (var state in documents.Values.ToArray()) state.Dispose(); documents.Clear();
     }
